@@ -22,7 +22,14 @@ The following table is generated from `results/metrics.json` by `src/readme.py`;
 | Control / treatment n | 2096937 / 11882655 |
 | Conversion rates | 0.0019375880152813366 / 0.0030894610674129645 |
 | Conversion lift / p-value / 95% CI | 0.0011518730521316279 / 7.30826328583868e-179 / 0.0010845057902364738 to 0.001219240314026782 |
-| Best model / AUUC | plain_response / 0.0011325619380582487 |
+| Best model / AUUC | plain_response / 0.0011325781212799197 |
+
+
+Best model and statistical tie status: plain_response (statistical tie: False)
+
+Ship decision and reason: DO NOT SHIP (blanket rollout); the lower 95% CI incremental value per treated user does not exceed cost_per_treated_user or the test is not significant
+
+Duplicate feature rows: 1655747 duplicate feature rows were retained; anonymized features were not removed.
 
 
 ![Qini curve](results/figures/qini_curve.png)

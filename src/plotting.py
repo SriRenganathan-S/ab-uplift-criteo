@@ -12,7 +12,7 @@ def make():
  plt.axhline(0,color="black",linewidth=.7); plt.xlabel("Test population fraction"); plt.ylabel("Cumulative incremental conversions"); plt.legend(fontsize=7); plt.tight_layout(); plt.savefig("results/figures/qini_curve.png",dpi=120); plt.close()
  models=d.get("uplift",{}).get("models",{}); plt.figure(figsize=(7,4));
  for m,v in models.items():
-  ks=sorted(v.get("uplift_at_top_k",{}),key=lambda z:int(z)); plt.plot([int(k) for k in ks],[v["uplift_at_top_k"][k] for k in ks],marker='o',label=m)
+  ks=sorted(v.get("uplift_at_top_k",{}),key=lambda z:int(z)); plt.plot([int(k) for k in ks],[v["uplift_at_top_k"][k]["uplift"] for k in ks],marker='o',label=m)
  plt.xlabel('Top k percent'); plt.ylabel('Cumulative uplift score'); plt.legend(fontsize=7); plt.tight_layout(); plt.savefig("results/figures/uplift_by_decile.png",dpi=120); plt.close()
 if __name__=="__main__": make()
 
