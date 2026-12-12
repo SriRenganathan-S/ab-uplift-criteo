@@ -1,41 +1,88 @@
 # Criteo Uplift v2.1 experiment
 
-This project analyzes the local randomized Criteo Uplift v2.1 experiment, decides whether treatment should ship, and estimates individual treatment uplift for targeting. Treatment is randomized assignment; all estimates are intent-to-treat and never condition on `exposure`.
+<!-- Motivation: written by me -->
 
-## Reproduce
+This analysis asks whether treatment raises conversion in the randomized Criteo experiment. Conversion increased from 0.194% to 0.309%, a +0.115 pp lift and +59.4% relative change.
 
-Requires Python 3.11. The required uncompressed CSV must already exist at `data/raw/criteo-uplift-v2.1.csv`; downloads are disabled. Run `make all`, or `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\run_all.ps1`. The full dataset is used for Part 1. Uplift modeling uses the fixed-seed sample documented in the generated metrics. Results are written to `results/metrics.json`, figures to `results/figures/`, notebooks are executed in place, and tests run at the end.
+## Key findings
 
-## Methods
+- Treatment assignment share was 85.000%; the SRM test passed.
+- Conversion lift was +0.115 pp, p < 1e-100.
+- Visit lift was +1.034 pp, p < 1e-100.
+- The Response model has the highest AUUC in the held-out test set.
+- 1,655,747 duplicate feature rows remain because the features are anonymized.
 
-The Criteo AI Lab design ratio is recorded in `metrics.json` and used for the SRM goodness-of-fit test. Balance is judged by standardized mean differences for all pre-treatment features, with the configured threshold flagged. Conversion is primary and visit is secondary. The hypotheses, power analysis, actual allocation, MDE, chosen MDE, and required sample size are recorded in `metrics.json`. Segment tests are exploratory and use one Benjamini–Hochberg family containing the secondary metric and all segment tests.
+## Data
 
-S-, T-, and X-learners use LightGBM and are implemented in `src/uplift.py`; validation is used for early stopping and the test set is held out for evaluation. The X-learner uses the observed constant propensity. AUUC is the trapezoidal integral of the cumulative incremental-conversions curve over the test-population fraction and is not oracle-normalized. Random targeting is zero AUUC on that scale. Top-k business impact is `(treated CR - control CR within top k) * n in top k / ((treated CR - control CR) * n in full test)`; random equals k and the result can exceed one.
+Criteo Uplift v2.1 contains 13,979,592 rows, 12 anonymized features, treatment, conversion, visit, and exposure. The observed treatment share is 85.000%. Download the dataset from [Hugging Face](https://huggingface.co/datasets/criteo/criteo-uplift) and save the uncompressed file as `data/raw/criteo-uplift-v2.1.csv`.
+
+## Approach
+
+Part 1 uses all rows and follows intent-to-treat analysis. It checks the 85/15 design with an SRM test, measures balance with SMD, tests conversion and visit, adjusts exploratory segment p-values with Benjamini-Hochberg, and reports power using the observed allocation.
+
+Part 2 uses a fixed-seed 2M-row sample split into train, validation, and test. S-, T-, and X-learners use LightGBM. The response model and seeded random scores are evaluated on the same test set with Qini curves, AUUC, top-k uplift, and paired bootstrap comparisons.
 
 ## Results
 
-The following table is generated from `results/metrics.json` by `src/readme.py`; no observed result is hand-entered here. Run `python -m src.summary` for the complete headline output.
+| Metric | Control | Treatment | Lift | Relative lift | p-value | 95% CI |
+|---|---:|---:|---:|---:|---:|---:|
+| Conversion | 0.194% | 0.309% | +0.115 pp | +59.4% | p < 1e-100 | +0.108 pp to +0.122 pp |
+| Visit | 3.820% | 4.854% | +1.034 pp | +27.1% | p < 1e-100 | +1.006 pp to +1.063 pp |
 
-| Quantity | Value |
-|---|---|
-| Dataset and sampling | Criteo Uplift v2.1; 2000000 rows used |
-| Control / treatment n | 2096937 / 11882655 |
-| Conversion rates | 0.0019375880152813366 / 0.0030894610674129645 |
-| Conversion lift / p-value / 95% CI | 0.0011518730521316279 / 7.30826328583868e-179 / 0.0010845057902364738 to 0.001219240314026782 |
-| Best model / AUUC | plain_response / 0.0011325781212799197 |
+Conversion is the primary outcome. Visit is secondary.
 
+| Model | AUUC, 95% CI | Difference vs response model | Top-30% share, 95% CI | Break-even value |
+|---|---:|---:|---:|---:|
+| S-learner | 0.001014 [0.000635, 0.001392] | -0.000122 [-0.000174, -0.000074] | 83.407% [70.380%, 89.640%] | 2.89 |
+| T-learner | 0.000914 [0.000555, 0.001288] | -0.000227 [-0.000385, -0.000081] | 76.343% [58.260%, 86.020%] | 3.16 |
+| X-learner | 0.000978 [0.000529, 0.001329] | -0.000161 [-0.000242, -0.000067] | 78.710% [62.127%, 87.084%] | 3.06 |
+| Response model | 0.001133 [0.000722, 0.001498] | +0.000000 [+0.000000, +0.000000] | 91.910% [85.165%, 96.567%] | 2.62 |
+| Random | 0.000774 [0.000583, 0.000973] | -0.000357 [-0.000606, -0.000108] | 40.487% [28.542%, 57.007%] | 5.95 |
 
-Best model and statistical tie status: plain_response (statistical tie: False)
-
-Ship decision and reason: DO NOT SHIP (blanket rollout); the lower 95% CI incremental value per treated user does not exceed cost_per_treated_user or the test is not significant
-
-Duplicate feature rows: 1655747 duplicate feature rows were retained; anonymized features were not removed.
-
+For visit, the best test AUUC was 0.008875. The visit-target models use the same split and evaluation procedure.
 
 ![Qini curve](results/figures/qini_curve.png)
 
-The ship decision uses the explicitly labeled ASSUMPTIONS in `config.yaml`: `value_per_conversion` and `cost_per_treated_user` are not Criteo economics. The break-even cost is generated from the observed incremental conversion rate and the configured value assumption.
+![Segment lift](results/figures/segment_lift.png)
+
+## Decision
+
+DO NOT SHIP (blanket rollout). The test uses value_per_conversion = 1.00 and cost_per_treated_user = 0.01. The point incremental value is 0.0012 per treated user, and the break-even value per conversion is 8.68.
 
 ## Limitations
 
-Features are anonymized. There is no pre-experiment outcome for CUPED. Conversion is rare and short-horizon. The causal estimand is intent-to-treat. Uplift model quality should be validated with a holdout experiment before deployment.
+- Features are anonymized, so duplicate feature rows are retained.
+- Conversion is rare and the analysis covers one experiment period.
+- Uplift scores need validation in a new holdout experiment before targeting.
+
+## Reproduce
+
+### Windows
+
+```powershell
+py -3.11 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+make all
+```
+
+Or run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\run_all.ps1`.
+
+### Mac/Linux
+
+```bash
+python3.11 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+make all
+```
+
+The CSV is read from `data/raw/criteo-uplift-v2.1.csv`. The full dataset is used for the experiment analysis. Uplift modeling uses the fixed-seed sample recorded in `results/metrics.json`.
+
+## Project structure
+
+```text
+src/                 Analysis, modeling, plots, and report generation
+tests/               Statistical and uplift tests
+notebooks/           Narrative reports backed by saved metrics and figures
+results/             Metrics and generated figures
+data/raw/            Local Criteo CSV, not committed
+```
