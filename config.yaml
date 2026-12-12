@@ -1,0 +1,12 @@
+seed: 42
+uplift_sample_size: 2000000
+bootstrap_resamples: 200
+alpha: 0.05
+power: 0.80
+chosen_mde: 0.001
+# ASSUMPTIONS only; these are not Criteo economics.
+value_per_conversion: 1.0
+cost_per_treated_user: 0.01
+data_dir: data/raw
+results_dir: results
+

@@ -1,0 +1,10 @@
+import json
+from pathlib import Path
+import matplotlib.pyplot as plt
+def make():
+ d=json.loads(Path("results/metrics.json").read_text()); Path("results/figures").mkdir(parents=True,exist_ok=True)
+ smd=d["experiment"]["randomization"]["smd"]; plt.figure(figsize=(8,4)); plt.bar(range(len(smd)),list(smd.values())); plt.axhline(.1,color="r"); plt.axhline(-.1,color="r"); plt.xticks(range(len(smd)),list(smd),rotation=90); plt.tight_layout(); plt.savefig("results/figures/smd.png",dpi=120); plt.close()
+ seg=d["experiment"]["segments"]; plt.figure(figsize=(8,4)); plt.bar(range(min(20,len(seg))),[x["lift"] for x in seg[:20]]); plt.tight_layout(); plt.savefig("results/figures/segment_lift.png",dpi=120); plt.close()
+ plt.figure(figsize=(6,4)); [plt.bar([m],[v["auuc"]]) for m,v in d.get("uplift",{}).get("models",{}).items()]; plt.xticks(rotation=45); plt.tight_layout(); plt.savefig("results/figures/qini_curve.png",dpi=120); plt.close()
+if __name__=="__main__": make()
+
