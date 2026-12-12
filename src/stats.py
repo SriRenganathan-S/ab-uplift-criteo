@@ -2,6 +2,13 @@ import numpy as np
 from scipy import stats
 from statsmodels.stats.multitest import multipletests
 
+def closed_form_mde(control_rate, n_treatment, n_control, alpha=.05, power=.80):
+    return (stats.norm.ppf(1-alpha/2)+stats.norm.ppf(power))*np.sqrt(control_rate*(1-control_rate)*(1/n_treatment+1/n_control))
+
+def required_treatment_n(control_rate, mde, control_to_treatment_ratio, alpha=.05, power=.80):
+    z=stats.norm.ppf(1-alpha/2)+stats.norm.ppf(power)
+    return int(np.ceil((z*z*control_rate*(1-control_rate)*(1+1/control_to_treatment_ratio))/(mde*mde)))
+
 def two_prop_ztest(x_t, n_t, x_c, n_c):
     p_t, p_c = x_t/n_t, x_c/n_c
     pooled = (x_t+x_c)/(n_t+n_c)

@@ -49,19 +49,29 @@ def _slice_metrics(y, t, score, ix):
     return {"n": int(len(ix)), "n_treated": nt, "n_control": nc, "treated_rate": tr, "control_rate": cr,
             "uplift": (tr - cr) if tr is not None and cr is not None else None}
 
-def evaluate(y, t, score, boot=200, seed=42):
-    x, cumulative, auuc = curve(y, t, score); rng = np.random.default_rng(seed); bs = []
-    for _ in range(boot):
-        ix = rng.integers(0, len(y), len(y)); bs.append(curve(np.asarray(y)[ix], np.asarray(t)[ix], np.asarray(score)[ix])[2])
+def evaluate(y, t, score, boot=200, seed=42, cost_per_treated_user=None):
+    x, cumulative, auuc = curve(y, t, score); rng = np.random.default_rng(seed)
+    bootstrap_indices = [rng.integers(0, len(y), len(y)) for _ in range(boot)]
+    bs = [curve(np.asarray(y)[ix], np.asarray(t)[ix], np.asarray(score)[ix])[2] for ix in bootstrap_indices]
     ci = [float(np.quantile(bs, .025)), float(np.quantile(bs, .975))] if bs else [None, None]
     qx = np.linspace(.01, 1.0, 100); qy = np.interp(qx, x, cumulative)
     order = np.argsort(-score, kind="mergesort")
-    out = {"auuc": auuc, "bootstrap_ci_95": ci, "qini_curve": {"fraction": qx.tolist(), "incremental_conversions": qy.tolist()}, "uplift_at_top_k": {}, "incremental_share_vs_random": {}, "uplift_by_decile": []}
+    out = {"auuc": auuc, "bootstrap_ci_95": ci, "qini_curve": {"fraction": qx.tolist(), "incremental_conversions": qy.tolist()}, "uplift_at_top_k": {}, "incremental_share_vs_random": {}, "incremental_share_vs_random_ci_95": {}, "uplift_by_decile": [], "targeted_break_even_value_per_conversion": {}}
     whole = (np.asarray(y)[np.asarray(t) == 1].mean() - np.asarray(y)[np.asarray(t) == 0].mean()) * len(y)
     for k in TOP_K:
         n = max(1, int(len(y) * k / 100)); m = _slice_metrics(y, t, score, order[:n])
         m["fraction"] = k / 100; out["uplift_at_top_k"][str(k)] = m
         out["incremental_share_vs_random"][str(k)] = float(m["uplift"] * n / whole) if whole and m["uplift"] is not None else None
+        out["targeted_break_even_value_per_conversion"][str(k)] = {"true_uplift":m["uplift"],"break_even_value_per_conversion":(cost_per_treated_user/m["uplift"] if cost_per_treated_user is not None and m["uplift"] and m["uplift"]>0 else None),"bootstrap_ci_95":None}
+    share_boot={str(k):[] for k in TOP_K}; be_boot={str(k):[] for k in TOP_K}
+    for ix in bootstrap_indices:
+        by,bt,bs=np.asarray(y)[ix],np.asarray(t)[ix],np.asarray(score)[ix]; bo=np.argsort(-bs,kind="mergesort"); bw=(by[bt==1].mean()-by[bt==0].mean())*len(by)
+        for k in TOP_K:
+            bn=max(1,int(len(by)*k/100)); bm=_slice_metrics(by,bt,bs,bo[:bn]); share_boot[str(k)].append(float(bm["uplift"]*bn/bw) if bw and bm["uplift"] is not None else np.nan)
+            if cost_per_treated_user is not None and bm["uplift"] and bm["uplift"]>0: be_boot[str(k)].append(float(cost_per_treated_user/bm["uplift"]))
+    for k in TOP_K:
+        vals=np.asarray(share_boot[str(k)]); vals=vals[np.isfinite(vals)]; out["incremental_share_vs_random_ci_95"][str(k)]=[float(np.quantile(vals,.025)),float(np.quantile(vals,.975))] if len(vals) else [None,None]
+        vals=np.asarray(be_boot[str(k)]); out["targeted_break_even_value_per_conversion"][str(k)]["bootstrap_ci_95"]=[float(np.quantile(vals,.025)),float(np.quantile(vals,.975))] if len(vals) else [None,None]
     for decile, ix in enumerate(np.array_split(order, 10), start=1):
         m = _slice_metrics(y, t, score, ix); m["decile"] = decile; out["uplift_by_decile"].append(m)
     return out
@@ -99,7 +109,7 @@ def run(seed=42):
     Xtr, Xval, Xte, ttr, tval, tte, ytr, yval, yte = _split(X, t, y, seed)
     preds = learners(Xtr, ttr, ytr, Xval, tval, yval, Xte, seed)
     rng = np.random.default_rng(seed); preds["random"] = rng.random(len(yte))
-    results = {m: evaluate(yte, tte, p, int(cfg["bootstrap_resamples"]), seed) for m, p in preds.items()}
+    results = {m: evaluate(yte, tte, p, int(cfg["bootstrap_resamples"]), seed, float(cfg["cost_per_treated_user"])) for m, p in preds.items()}
     results["random"]["analytic_expected_share_note"] = "Expected incremental share captured by random targeting is k% for top k%; the reported value is the seeded test-set realization."
     Xtr2, Xval2, Xte2, ttr2, tval2, tte2, ytr2, yval2, yte2 = _split(X, t, y, 123); p2 = learners(Xtr2, ttr2, ytr2, Xval2, tval2, yval2, Xte2, 123)
     for m, p in p2.items(): results[m]["second_seed_auuc"] = evaluate(yte2, tte2, p, 0, 123)["auuc"]
@@ -107,13 +117,11 @@ def run(seed=42):
     model_names = list(results); best = max(model_names, key=lambda m: results[m]["auuc"]); tied = False
     for other in model_names:
         if other != best and not paired_difference(yte, tte, preds[best], preds[other], int(cfg["bootstrap_resamples"]), seed)["ci_excludes_zero"]: tied = True
-    cost = float(cfg["cost_per_treated_user"]); targeted = {}
-    for k, m in results[best]["uplift_at_top_k"].items(): targeted[k] = {"true_uplift": m["uplift"], "break_even_value_per_conversion": cost / m["uplift"] if m["uplift"] and m["uplift"] > 0 else None}
-    results[best]["targeted_break_even_value_per_conversion"] = targeted
     visit_results = {}
-    yv = df.visit.to_numpy("int8"); a,b,c,d,e,f,g,h,i = _split(X, t, yv, seed); pv = learners(a,d,g,b,e,h,c,seed)
-    visit_results = {m: evaluate(i, f, p, int(cfg["bootstrap_resamples"]), seed) for m,p in pv.items()}
-    return {"sampling":{"rows_used":n,"seed":seed,"split":"60/20/20 train/validation/test, stratified on treatment x conversion","features":features},"models":results,"paired_bootstrap_comparisons":comparisons,"visit_target_models":visit_results,"best_model":best + (" (statistically tied)" if tied else ""),"best_model_statistically_tied":tied,"auuc_definition":"AUUC is the trapezoidal area under cumulative incremental conversions per test-user fraction; it is not oracle-normalized. Random is seeded and evaluated identically; its expected top-k share is k%."}
+    yv = df.visit.to_numpy("int8"); a,b,c,d,e,f,g,h,i = _split(X, t, yv, seed); pv = learners(a,d,g,b,e,h,c,seed); pv["random"] = np.random.default_rng(seed+1).random(len(i))
+    visit_results = {m: evaluate(i, f, p, int(cfg["bootstrap_resamples"]), seed, float(cfg["cost_per_treated_user"])) for m,p in pv.items()}
+    visit_comparisons=paired_bootstrap(i,f,pv,int(cfg["bootstrap_resamples"]),seed)
+    return {"sampling":{"rows_used":n,"seed":seed,"split":"60/20/20 train/validation/test, stratified on treatment x conversion","features":features},"models":results,"paired_bootstrap_comparisons":comparisons,"visit_target_models":visit_results,"visit_paired_bootstrap_comparisons":visit_comparisons,"best_model":best + (" (statistically tied)" if tied else ""),"best_model_statistically_tied":tied,"auuc_definition":"AUUC is the trapezoidal area under cumulative incremental conversions per test-user fraction; it is not oracle-normalized. Random is seeded and evaluated identically; its expected top-k share is k%."}
 
 if __name__ == "__main__":
     p=Path("results/metrics.json"); d=json.loads(p.read_text()); d["uplift"]=run(); p.write_text(json.dumps(d,indent=2,allow_nan=False)); print(json.dumps(d["uplift"],indent=2))

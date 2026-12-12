@@ -3,7 +3,7 @@ from pathlib import Path
 import numpy as np, pandas as pd
 from scipy.stats import chi2_contingency,norm
 from .data import load, fetch
-from .stats import two_prop_ztest,diff_ci,srm,benjamini_hochberg
+from .stats import two_prop_ztest,diff_ci,srm,benjamini_hochberg,closed_form_mde,required_treatment_n
 
 def analyze(df):
     t=df.treatment.astype(int).to_numpy(); y=df.conversion.astype(int).to_numpy(); nt=int(t.sum()); nc=int((1-t).sum())
@@ -34,17 +34,7 @@ def analyze(df):
     for x,b in zip(segments,bh_segments):
         x.update(b)
         b.update({"feature":x["feature"],"bin":x["bin"],"label":"exploratory"})
-    pt=conv["treatment_rate"]; pc=conv["control_rate"]; ratio=nc/nt; za=norm.ppf(.975); zp=norm.ppf(.80)
-    def approx_power(delta,n1):
-        p2=min(max(pc+delta,1e-8),1-1e-8); se=np.sqrt(pc*(1-pc)/n1+p2*(1-p2)/(n1*ratio)); return norm.cdf((delta/se)-za)+norm.cdf((-delta/se)-za)
-    grid=np.linspace(1e-7,.25,10000); mde=float(grid[np.argmin(np.abs([approx_power(x,nt)-.80 for x in grid]))])
-    chosen=.001; required=1
-    while approx_power(chosen,required)<.80: required*=2
-    lo=required//2
-    while lo+1<required:
-        mid=(lo+required)//2
-        if approx_power(chosen,mid)>=.80: required=mid
-        else: lo=mid
+    pc=conv["control_rate"]; ratio=nc/nt; mde=closed_form_mde(pc,nt,nc,.05,.80); chosen=.001; required=required_treatment_n(pc,chosen,ratio,.05,.80)
     return {"data_quality":{"missing_values":int(df.isna().sum().sum()),"duplicates":int(df.duplicated().sum()),"n_rows":len(df),"n_treatment":nt,"n_control":nc},"srm":{**srm(nt,nc,.85),"design_ratio_source":"Criteo AI Lab Criteo Uplift v2.1 documentation; treatment assignment ratio 0.85"},"randomization":{"smd":smd,"max_abs_smd":max(abs(x) for x in smd.values()) if smd else 0,"flagged_features":[k for k,v in smd.items() if abs(v)>.1]},"conversion":conv,"visit":visit,"hypotheses":{"primary_null":"control and treatment conversion rates are equal","primary_alternative":"control and treatment conversion rates are unequal"},"segments":segments,"multiple_testing":{"family":"visit plus all exploratory segment tests","visit_bh":visit_bh,"bh":bh_segments},"power_analysis":{"method":"closed-form two-proportion normal approximation with unequal allocation","alpha":.05,"power":.80,"allocation_ratio_control_to_treatment":ratio,"observed_n_mde_absolute":mde,"observed_n_mde_relative":mde/pc,"chosen_mde_absolute":chosen,"chosen_mde_relative":chosen/pc,"required_treatment_n_for_chosen_mde":required,"required_control_n_for_chosen_mde":int(np.ceil(required*ratio))}}
 
 def main():

@@ -2,7 +2,7 @@ import numpy as np
 from scipy.stats import norm, chisquare
 from statsmodels.stats.proportion import proportions_ztest
 from statsmodels.stats.multitest import multipletests
-from src.stats import two_prop_ztest, diff_ci, srm, benjamini_hochberg
+from src.stats import two_prop_ztest, diff_ci, srm, benjamini_hochberg, closed_form_mde
 
 def test_ztest_matches_statsmodels():
     ours = two_prop_ztest(50, 1000, 25, 1000)
@@ -29,3 +29,8 @@ def test_bh_matches_statsmodels():
     ours = benjamini_hochberg(p)
     assert np.allclose([x["adjusted_p_value"] for x in ours], q)
     assert [x["reject_fdr_05"] for x in ours] == list(reject)
+
+def test_closed_form_mde_matches_hand_calculation():
+    pc=.02; nt=10000; nc=2500; alpha=.05; power=.8
+    expected=(norm.ppf(1-alpha/2)+norm.ppf(power))*np.sqrt(pc*(1-pc)*(1/nt+1/nc))
+    assert np.isclose(closed_form_mde(pc,nt,nc,alpha,power),expected)
