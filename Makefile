@@ -6,6 +6,7 @@ experiment: data
 	$(PYTHON) -m src.experiment
 uplift: experiment
 	$(PYTHON) -m src.uplift
+	$(PYTHON) -m src.plotting
 test:
 	$(PYTHON) -m pytest -q
 all: uplift test
