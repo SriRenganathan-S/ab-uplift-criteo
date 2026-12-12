@@ -1,13 +1,13 @@
 import json, yaml
 from pathlib import Path
 import numpy as np, pandas as pd
-from scipy.stats import chi2_contingency
+from scipy.stats import chi2_contingency,norm
 from .data import load, fetch
 from .stats import two_prop_ztest,diff_ci,srm,benjamini_hochberg
 
 def analyze(df):
     t=df.treatment.astype(int).to_numpy(); y=df.conversion.astype(int).to_numpy(); nt=int(t.sum()); nc=int((1-t).sum())
-    cov=[c for c in df.columns if c not in {"treatment","conversion","exposure"}]
+    cov=[c for c in df.columns if c not in {"treatment","conversion","visit","spend","exposure"}]
     smd={}
     for c in cov:
         a=df.loc[t==1,c].to_numpy(); b=df.loc[t==0,c].to_numpy(); den=np.sqrt((np.var(a)+np.var(b))/2)
@@ -25,14 +25,28 @@ def analyze(df):
             if g.treatment.nunique()<2: continue
             z=two_prop_ztest(int(g.loc[g.treatment==1,"conversion"].sum()),int((g.treatment==1).sum()),int(g.loc[g.treatment==0,"conversion"].sum()),int((g.treatment==0).sum()))
             segments.append({"feature":c,"quantile":str(lev),"lift":z["absolute_lift"],"raw_p_value":z["p_value"]}); pvals.append(z["p_value"])
-    bh=benjamini_hochberg(pvals)
-    for x,b in zip(segments,bh): x.update(b)
-    return {"data_quality":{"missing_values":int(df.isna().sum().sum()),"duplicates":int(df.duplicated().sum()),"n_rows":len(df),"n_treatment":nt,"n_control":nc},"srm":srm(nt,nc,.85),"randomization":{"smd":smd,"max_abs_smd":max(abs(x) for x in smd.values()) if smd else 0,"flagged_features":[k for k,v in smd.items() if abs(v)>.1]},"conversion":conv,"visit":visit,"segments":segments,"multiple_testing":{"family":"visit plus all exploratory segment tests","bh":bh}}
+    family_pvals=([visit["p_value"]] if visit.get("available",True) else []) + pvals
+    bh=benjamini_hochberg(family_pvals)
+    visit_bh=bh[0] if visit.get("available",True) else None
+    bh_segments=bh[1:] if visit.get("available",True) else bh
+    for x,b in zip(segments,bh_segments): x.update(b)
+    pt=conv["treatment_rate"]; pc=conv["control_rate"]; ratio=nc/nt; za=norm.ppf(.975); zp=norm.ppf(.80)
+    def approx_power(delta,n1):
+        p2=min(max(pc+delta,1e-8),1-1e-8); se=np.sqrt(pc*(1-pc)/n1+p2*(1-p2)/(n1*ratio)); return norm.cdf((delta/se)-za)+norm.cdf((-delta/se)-za)
+    grid=np.linspace(1e-7,.25,10000); mde=float(grid[np.argmin(np.abs([approx_power(x,nt)-.80 for x in grid]))])
+    chosen=.001; required=1
+    while approx_power(chosen,required)<.80: required*=2
+    lo=required//2
+    while lo+1<required:
+        mid=(lo+required)//2
+        if approx_power(chosen,mid)>=.80: required=mid
+        else: lo=mid
+    return {"data_quality":{"missing_values":int(df.isna().sum().sum()),"duplicates":int(df.duplicated().sum()),"n_rows":len(df),"n_treatment":nt,"n_control":nc},"srm":srm(nt,nc,.5),"randomization":{"smd":smd,"max_abs_smd":max(abs(x) for x in smd.values()) if smd else 0,"flagged_features":[k for k,v in smd.items() if abs(v)>.1]},"conversion":conv,"visit":visit,"segments":segments,"multiple_testing":{"family":"visit plus all exploratory segment tests","visit_bh":visit_bh,"bh":bh_segments},"power_analysis":{"alpha":.05,"power":.80,"allocation_ratio_control_to_treatment":ratio,"observed_n_mde":mde,"chosen_mde":chosen,"required_treatment_n_for_chosen_mde":required,"required_control_n_for_chosen_mde":int(np.ceil(required*ratio))}}
 
 def main():
     Path("results/figures").mkdir(parents=True,exist_ok=True); df=load(fetch()); r=analyze(df)
     existing=json.loads(Path("results/dataset.json").read_text()) if Path("results/dataset.json").exists() else {}
-    cfg=yaml.safe_load(Path("config.yaml").read_text()); out={"dataset":existing,"experiment":r,"assumptions":{"value_per_conversion":cfg["value_per_conversion"],"cost_per_treated_user":cfg["cost_per_treated_user"]}}
+    cfg=yaml.safe_load(Path("config.yaml").read_text()); out={"dataset":existing,"experiment":r,"assumptions":{"value_per_conversion":cfg["value_per_conversion"],"cost_per_treated_user":cfg["cost_per_treated_user"],"break_even_cost_per_treated_user":r["conversion"]["absolute_lift"]*cfg["value_per_conversion"]},"ship_decision":"SHIP" if r["conversion"]["p_value"]<cfg["alpha"] and r["conversion"]["absolute_lift"]>0 else "DO NOT SHIP"}
     Path("results/metrics.json").write_text(json.dumps(out,indent=2,allow_nan=False)); print(json.dumps(r,indent=2))
 if __name__=="__main__": main()
 

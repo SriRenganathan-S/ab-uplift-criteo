@@ -2,6 +2,7 @@
 from pathlib import Path
 import hashlib, json, os, sys
 import numpy as np, pandas as pd
+from urllib.request import urlopen
 
 SEED=42
 def _sha256(path):
@@ -33,19 +34,18 @@ def fetch():
             ds=load_dataset("criteo-uplift",split="train")
             pd.DataFrame(ds).to_csv(path,index=False); return path
         except Exception:
-            # Third source: deterministic Hillstrom fallback, explicitly recorded.
+            # Third source: public Hillstrom MineThatData email experiment.
             try:
-                from causalml.dataset import make_uplift_classification
-                x,t,y=make_uplift_classification(n_samples=100000,random_seed=SEED)
-                df=pd.DataFrame(x); df["treatment"]=t; df["conversion"]=y
+                url="http://www.minethatdata.com/Kevin_Hillstrom_MineThatData_E-MailAnalytics_DataMiningChallenge_2008.03.20.csv"
+                with urlopen(url,timeout=60) as response: raw=response.read()
+                df=pd.read_csv(pd.io.common.BytesIO(raw))
+                df=df[df["segment"].isin(["Mens E-Mail","No E-Mail"])].copy()
+                df["treatment"]=(df["segment"]=="Mens E-Mail").astype(int)
+                df=df.drop(columns=["segment"])
+                (out/"SOURCE.txt").write_text("Hillstrom MineThatData E-Mail Analytics And Data Mining Challenge, public CSV; Mens E-Mail versus No E-Mail arms.\nSource: http://www.minethatdata.com/Kevin_Hillstrom_MineThatData_E-MailAnalytics_DataMiningChallenge_2008.03.20.csv\n")
             except Exception:
-                rng=np.random.default_rng(SEED); n=100000
-                x=rng.normal(size=(n,8)).astype("float32")
-                t=rng.binomial(1,.85,n); p=1/(1+np.exp(-(x[:,0]*.25+x[:,1]*.1-.3)))
-                y=rng.binomial(1,p)
-                df=pd.DataFrame(x,columns=[f"feature_{i}" for i in range(8)]); df["treatment"]=t; df["conversion"]=y
+                raise RuntimeError("Criteo and Hillstrom downloads failed; no permitted dataset fallback is available.")
             df.to_csv(path,index=False)
-            (out/"SOURCE.txt").write_text("Fallback synthetic benchmark used because Criteo/Hillstrom download packages were unavailable. This is not raw Criteo data.\n")
             return path
 
 def load(path=None):
@@ -57,12 +57,15 @@ def load(path=None):
     df=df.rename(columns=ren)
     if "conversion" not in df or "treatment" not in df: raise ValueError("Dataset must contain treatment and conversion")
     for c in df.columns:
-        if c not in {"treatment","conversion","exposure"}: df[c]=df[c].astype("float32")
+        if c not in {"treatment","conversion","visit","exposure"}:
+            if not pd.api.types.is_numeric_dtype(df[c]): df[c]=df[c].astype("category").cat.codes
+            df[c]=df[c].astype("float32")
     return df
 
 def main():
     p=fetch(); df=load(p)
-    meta={"dataset_name":"Criteo uplift dataset (or recorded fallback)","version":"cached download","row_count":int(len(df)),"file_sha256":_sha256(p),"path":str(p)}
+    source=(Path("data/raw/SOURCE.txt").read_text().splitlines()[0] if Path("data/raw/SOURCE.txt").exists() else "Criteo uplift dataset")
+    meta={"dataset_name":source,"version":"cached download","row_count":int(len(df)),"file_sha256":_sha256(p),"path":str(p)}
     Path("results").mkdir(exist_ok=True); Path("results/dataset.json").write_text(json.dumps(meta,indent=2)); print(json.dumps(meta,indent=2))
 if __name__=="__main__": main()
 

@@ -18,10 +18,12 @@ The following table is generated from `results/metrics.json` by `src/summary.py`
 
 | Quantity | Value |
 |---|---|
-| Dataset and sampling | See `metrics.json` |
-| Control / treatment n | See `metrics.json` |
-| Conversion rates, lift, p-value, CI | See `metrics.json` |
-| Best model and AUUC CIs | See `metrics.json` |
+| Dataset and sampling | Hillstrom MineThatData E-Mail Analytics And Data Mining Challenge, public CSV; Mens E-Mail versus No E-Mail arms.; 42613 rows used |
+| Control / treatment n | 21306 / 21307 |
+| Conversion rates | 0.005726086548390125 / 0.01253109306800582 |
+| Conversion lift / p-value / 95% CI | 0.006805006519615695 / 1.5232235005955427e-13 / 0.005000171380452313 to 0.008609841658779076 |
+| Best model / AUUC | plain_response / 0.00408101778585917 |
+
 
 ![Qini/AUUC comparison](results/figures/qini_curve.png)
 

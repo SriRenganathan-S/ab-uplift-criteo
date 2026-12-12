@@ -11,5 +11,7 @@ test:
 	$(PYTHON) -m pytest -q
 all: uplift test
 	$(PYTHON) -m src.notebooks
+	$(PYTHON) -m jupyter nbconvert --to notebook --execute --inplace notebooks/01_experiment.ipynb notebooks/02_uplift.ipynb
+	$(PYTHON) -m src.readme
 	$(PYTHON) -m src.summary
 
