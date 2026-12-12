@@ -1,20 +1,20 @@
-# Criteo Uplift v2.1 experiment
+# Ad incrementality on Criteo: A/B test analysis and uplift modeling
 
 <!-- Motivation: written by me -->
 
-This analysis asks whether treatment raises conversion in the randomized Criteo experiment. Conversion increased from 0.194% to 0.309%, a +0.115 pp lift and +59.4% relative change.
+This analysis asks whether treatment raises conversion in the randomized Criteo experiment. Conversion increased from 0.2% to 0.3%, a +0.1 pp lift and +59.4% relative change.
 
 ## Key findings
 
-- Treatment assignment share was 85.000%; the SRM test passed.
-- Conversion lift was +0.115 pp, p < 1e-100.
-- Visit lift was +1.034 pp, p < 1e-100.
-- The Response model has the highest AUUC in the held-out test set.
-- 1,655,747 duplicate feature rows remain because the features are anonymized.
+- Randomization checks passed: SRM p = 0.999; max |SMD| 4.9%.
+- Conversion rose +0.1 pp, from 0.2% to 0.3%; 95% CI +0.1 pp to +0.1 pp.
+- Blanket rollout breaks even only at $8.68 per conversion, so it was not shipped under the stated assumptions.
+- The Response model beat the S-, T-, and X-learners on conversion AUUC by paired bootstrap. Its top 30% captured 91.9% of incremental conversions, with CI 85.2% to 96.6%, and reduced break-even to $2.62.
+- For visit, the learners and response model are statistically tied.
 
 ## Data
 
-Criteo Uplift v2.1 contains 13,979,592 rows, 12 anonymized features, treatment, conversion, visit, and exposure. The observed treatment share is 85.000%. Download the dataset from [Hugging Face](https://huggingface.co/datasets/criteo/criteo-uplift) and save the uncompressed file as `data/raw/criteo-uplift-v2.1.csv`.
+Criteo Uplift v2.1 contains 13,979,592 rows, 12 anonymized features, treatment, conversion, visit, and exposure. The observed treatment share is 85.0%. Download the dataset from [Hugging Face](https://huggingface.co/datasets/criteo/criteo-uplift) and save the uncompressed file as `data/raw/criteo-uplift-v2.1.csv`.
 
 ## Approach
 
@@ -26,18 +26,18 @@ Part 2 uses a fixed-seed 2M-row sample split into train, validation, and test. S
 
 | Metric | Control | Treatment | Lift | Relative lift | p-value | 95% CI |
 |---|---:|---:|---:|---:|---:|---:|
-| Conversion | 0.194% | 0.309% | +0.115 pp | +59.4% | p < 1e-100 | +0.108 pp to +0.122 pp |
-| Visit | 3.820% | 4.854% | +1.034 pp | +27.1% | p < 1e-100 | +1.006 pp to +1.063 pp |
+| Conversion | 0.2% | 0.3% | +0.1 pp | +59.4% | p < 1e-100 | +0.1 pp to +0.1 pp |
+| Visit | 3.8% | 4.9% | +1.0 pp | +27.1% | p < 1e-100 | +1.0 pp to +1.1 pp |
 
 Conversion is the primary outcome. Visit is secondary.
 
-| Model | AUUC, 95% CI | Difference vs response model | Top-30% share, 95% CI | Break-even value |
+| Model | AUUC, 95% CI | Difference vs response model | Top-30% share, 95% CI | Break-even value per conversion (top 30%) |
 |---|---:|---:|---:|---:|
-| S-learner | 0.001014 [0.000635, 0.001392] | -0.000122 [-0.000174, -0.000074] | 83.407% [70.380%, 89.640%] | 2.89 |
-| T-learner | 0.000914 [0.000555, 0.001288] | -0.000227 [-0.000385, -0.000081] | 76.343% [58.260%, 86.020%] | 3.16 |
-| X-learner | 0.000978 [0.000529, 0.001329] | -0.000161 [-0.000242, -0.000067] | 78.710% [62.127%, 87.084%] | 3.06 |
-| Response model | 0.001133 [0.000722, 0.001498] | +0.000000 [+0.000000, +0.000000] | 91.910% [85.165%, 96.567%] | 2.62 |
-| Random | 0.000774 [0.000583, 0.000973] | -0.000357 [-0.000606, -0.000108] | 40.487% [28.542%, 57.007%] | 5.95 |
+| S-learner | 0.001014 [0.000635, 0.001392] | -0.000122 [-0.000174, -0.000074] | 83.4% [70.4%, 89.6%] | $2.89 |
+| T-learner | 0.000914 [0.000555, 0.001288] | -0.000227 [-0.000385, -0.000081] | 76.3% [58.3%, 86.0%] | $3.16 |
+| X-learner | 0.000978 [0.000529, 0.001329] | -0.000161 [-0.000242, -0.000067] | 78.7% [62.1%, 87.1%] | $3.06 |
+| Response model | 0.001133 [0.000722, 0.001498] | baseline | 91.9% [85.2%, 96.6%] | $2.62 |
+| Random | 0.000774 [0.000583, 0.000973] | -0.000357 [-0.000606, -0.000108] | 40.5% [28.5%, 57.0%] | $5.95 |
 
 For visit, the best test AUUC was 0.008875. The visit-target models use the same split and evaluation procedure.
 
@@ -47,7 +47,7 @@ For visit, the best test AUUC was 0.008875. The visit-target models use the same
 
 ## Decision
 
-DO NOT SHIP (blanket rollout). The test uses value_per_conversion = 1.00 and cost_per_treated_user = 0.01. The point incremental value is 0.0012 per treated user, and the break-even value per conversion is 8.68.
+DO NOT SHIP (blanket rollout). Under the assumptions of $1.00 per conversion and $0.01 per treated user, blanket rollout breaks even only at $8.68 per conversion.
 
 ## Limitations
 

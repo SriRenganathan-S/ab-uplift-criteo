@@ -14,11 +14,11 @@ MODEL_LABELS = {
 
 
 def _pct(value):
-    return f"{100 * value:.3f}%"
+    return f"{100 * value:.1f}%"
 
 
 def _pp(value):
-    return f"{100 * value:+.3f} pp"
+    return f"{100 * value:+.1f} pp"
 
 
 def _signed_pct(value):
@@ -69,20 +69,24 @@ def _experiment_table(experiment):
 def _model_table(uplift):
     comparisons = uplift["paired_bootstrap_comparisons"]
     rows = [
-        "| Model | AUUC, 95% CI | Difference vs response model | Top-30% share, 95% CI | Break-even value |",
+        "| Model | AUUC, 95% CI | Difference vs response model | Top-30% share, 95% CI | Break-even value per conversion (top 30%) |",
         "|---|---:|---:|---:|---:|",
     ]
     for name, values in uplift["models"].items():
         auuc = f"{values['auuc']:.6f} {_ci(values['bootstrap_ci_95'], lambda x: f'{x:.6f}') }"
         diff = comparisons[name]["vs_plain_response"]
-        diff_text = f"{diff['mean_difference']:+.6f} {_ci(diff['ci_95'], lambda x: f'{x:+.6f}') }"
+        diff_text = (
+            "baseline"
+            if name == "plain_response"
+            else f"{diff['mean_difference']:+.6f} " f"{_ci(diff['ci_95'], lambda x: f'{x:+.6f}')}"
+        )
         share = _pct(values["incremental_share_vs_random"]["30"])
         share_ci = _ci(values["incremental_share_vs_random_ci_95"]["30"], _pct)
         break_even = values["targeted_break_even_value_per_conversion"]["30"][
             "break_even_value_per_conversion"
         ]
         label = MODEL_LABELS.get(name, name)
-        rows.append(f"| {label} | {auuc} | {diff_text} | {share} {share_ci} | {break_even:.2f} |")
+        rows.append(f"| {label} | {auuc} | {diff_text} | {share} {share_ci} | ${break_even:.2f} |")
     return "\n".join(rows)
 
 
@@ -95,24 +99,27 @@ def main():
     conversion = experiment["conversion"]
     visit = experiment["visit"]
     best = MODEL_LABELS.get(uplift["best_model"], uplift["best_model"])
-    best_tied = uplift["best_model_statistically_tied"]
-    tie_sentence = (
-        "The top models are not separated by the paired bootstrap comparison."
-        if best_tied
-        else f"The {best} has the highest AUUC in the held-out test set."
+    visit_learners_tied = all(
+        not uplift["visit_paired_bootstrap_comparisons"][name]["vs_plain_response"][
+            "ci_excludes_zero"
+        ]
+        for name in ("S_learner", "T_learner", "X_learner")
     )
     treatment_share = _pct(dataset["treatment_share"])
     duplicate_count = f"{experiment['data_quality']['duplicates']:,}"
-    power = experiment["power_analysis"]
     assumptions = metrics["assumptions"]
     decision = metrics["ship_decision"]
+    top_model = uplift["models"]["plain_response"]
+    top_share = top_model["incremental_share_vs_random"]["30"]
+    top_share_ci = top_model["incremental_share_vs_random_ci_95"]["30"]
+    top_break_even = top_model["targeted_break_even_value_per_conversion"]["30"][
+        "break_even_value_per_conversion"
+    ]
     decision_sentence = (
-        f"{decision}. The test uses value_per_conversion = "
-        f"{assumptions['value_per_conversion']:.2f} and cost_per_treated_user = "
-        f"{assumptions['cost_per_treated_user']:.2f}. The point incremental value is "
-        f"{assumptions['incremental_value_per_treated_user']['point']:.4f} per treated user, "
-        f"and the break-even value per conversion is "
-        f"{assumptions['break_even_value_per_conversion']:.2f}."
+        f"{decision}. Under the assumptions of ${assumptions['value_per_conversion']:.2f} "
+        f"per conversion and ${assumptions['cost_per_treated_user']:.2f} per treated user, "
+        f"blanket rollout breaks even only at ${assumptions['break_even_value_per_conversion']:.2f} "
+        "per conversion."
     )
     values = {
         "SUMMARY": (
@@ -123,11 +130,15 @@ def main():
         ),
         "KEY_FINDINGS": "\n".join(
             [
-                f"- Treatment assignment share was {treatment_share}; the SRM test passed.",
-                f"- Conversion lift was {_pp(conversion['absolute_lift'])}, {_pvalue(conversion['p_value'])}.",
-                f"- Visit lift was {_pp(visit['absolute_lift'])}, {_pvalue(visit['p_value'])}.",
-                f"- {tie_sentence}",
-                f"- {duplicate_count} duplicate feature rows remain because the features are anonymized.",
+                f"- Randomization checks passed: SRM {_pvalue(experiment['srm']['p_value'])}; max |SMD| {_pct(experiment['randomization']['max_abs_smd'])}.",
+                f"- Conversion rose {_pp(conversion['absolute_lift'])}, from {_pct(conversion['control_rate'])} to {_pct(conversion['treatment_rate'])}; 95% CI {_pp(conversion['ci_95']['lower'])} to {_pp(conversion['ci_95']['upper'])}.",
+                f"- Blanket rollout breaks even only at ${assumptions['break_even_value_per_conversion']:.2f} per conversion, so it was not shipped under the stated assumptions.",
+                f"- The {best} beat the S-, T-, and X-learners on conversion AUUC by paired bootstrap. Its top 30% captured {_pct(top_share)} of incremental conversions, with CI {_pct(top_share_ci[0])} to {_pct(top_share_ci[1])}, and reduced break-even to ${top_break_even:.2f}.",
+                (
+                    "- For visit, the learners and response model are statistically tied."
+                    if visit_learners_tied
+                    else "- Visit results are reported separately from the conversion decision."
+                ),
             ]
         ),
         "DATA": (

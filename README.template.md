@@ -1,4 +1,4 @@
-# Criteo Uplift v2.1 experiment
+# Ad incrementality on Criteo: A/B test analysis and uplift modeling
 
 <!-- Motivation: written by me -->
 
