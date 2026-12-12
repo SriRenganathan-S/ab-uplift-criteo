@@ -13,6 +13,24 @@ from .stats import (
 )
 
 
+def check_segment_treatment_shares(segments, overall_share, tolerance=0.01):
+    """Raise when a segment treatment share is too far from the overall share."""
+    invalid = [
+        segment
+        for segment in segments
+        if abs(segment["treatment_share"] - overall_share) > tolerance
+    ]
+    if invalid:
+        details = ", ".join(
+            f"{segment['feature']} {segment['bin_label']}={segment['treatment_share']:.4f}"
+            for segment in invalid
+        )
+        raise ValueError(
+            f"Segment treatment share differs from overall share by more than "
+            f"{tolerance:.2%}: {details}"
+        )
+
+
 def analyze(df):
     t = df.treatment.astype(int).to_numpy()
     y = df.conversion.astype(int).to_numpy()
@@ -44,14 +62,17 @@ def analyze(df):
     pvals = []
     for c in cov:
         try:
-            q = pd.qcut(df[c].rank(method="first"), 4, labels=False)
+            q = pd.qcut(df[c], 4, duplicates="drop")
         except Exception:
             continue
-        for lev, g in df.assign(_q=q).groupby("_q", observed=True):
-            if len(g) > 0.5 * len(df):
+        for bin_number, (lev, g) in enumerate(
+            df.assign(_q=q).groupby("_q", observed=True), start=1
+        ):
+            if len(g) > 0.5 * len(df) or len(g) < 0.05 * len(df):
                 continue
             if g.treatment.nunique() < 2:
                 continue
+            bin_label = f"[{lev.left:g}, {lev.right:g}]"
             z = two_prop_ztest(
                 int(g.loc[g.treatment == 1, "conversion"].sum()),
                 int((g.treatment == 1).sum()),
@@ -61,14 +82,19 @@ def analyze(df):
             segments.append(
                 {
                     "feature": c,
-                    "bin": int(lev) + 1,
+                    "bin": bin_number,
                     "label": "exploratory",
+                    "bin_label": bin_label,
                     "n": int(len(g)),
+                    "n_treated": int((g.treatment == 1).sum()),
+                    "n_control": int((g.treatment == 0).sum()),
+                    "treatment_share": float(g.treatment.mean()),
                     "lift": z["absolute_lift"],
                     "raw_p_value": z["p_value"],
                 }
             )
             pvals.append(z["p_value"])
+    check_segment_treatment_shares(segments, t.mean())
     family_pvals = ([visit["p_value"]] if visit.get("available", True) else []) + pvals
     bh = benjamini_hochberg(family_pvals)
     visit_bh = bh[0] if visit.get("available", True) else None
@@ -77,7 +103,14 @@ def analyze(df):
     bh_segments = bh[1:] if visit.get("available", True) else bh
     for x, b in zip(segments, bh_segments):
         x.update(b)
-        b.update({"feature": x["feature"], "bin": x["bin"], "label": "exploratory"})
+        b.update(
+            {
+                "feature": x["feature"],
+                "bin": x["bin"],
+                "bin_label": x["bin_label"],
+                "label": "exploratory",
+            }
+        )
     pc = conv["control_rate"]
     ratio = nc / nt
     mde = closed_form_mde(pc, nt, nc, 0.05, 0.80)

@@ -43,7 +43,7 @@ def _smd(metrics):
 def _segments(metrics):
     segments = metrics["experiment"]["segments"]
     ordered = sorted(segments, key=lambda row: row["lift"])
-    labels = [f"{row['feature']} Q{row['bin']}" for row in ordered]
+    labels = [f"{row['feature']} {row['bin_label']}" for row in ordered]
     lifts = [100 * row["lift"] for row in ordered]
     colors = ["#E45756" if row["reject_fdr_05"] else "#B8C4D0" for row in ordered]
     fig, ax = plt.subplots(figsize=(9, 11))
