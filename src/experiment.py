@@ -31,7 +31,9 @@ def analyze(df):
     visit_bh=bh[0] if visit.get("available",True) else None
     if visit_bh is not None: visit_bh.update({"feature":"visit","label":"secondary"})
     bh_segments=bh[1:] if visit.get("available",True) else bh
-    for x,b in zip(segments,bh_segments): x.update(b)
+    for x,b in zip(segments,bh_segments):
+        x.update(b)
+        b.update({"feature":x["feature"],"bin":x["bin"],"label":"exploratory"})
     pt=conv["treatment_rate"]; pc=conv["control_rate"]; ratio=nc/nt; za=norm.ppf(.975); zp=norm.ppf(.80)
     def approx_power(delta,n1):
         p2=min(max(pc+delta,1e-8),1-1e-8); se=np.sqrt(pc*(1-pc)/n1+p2*(1-p2)/(n1*ratio)); return norm.cdf((delta/se)-za)+norm.cdf((-delta/se)-za)

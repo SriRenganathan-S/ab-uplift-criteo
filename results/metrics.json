@@ -503,202 +503,322 @@
         {
           "raw_p_value": 7.223426546747603e-14,
           "adjusted_p_value": 1.0212430635056956e-13,
-          "reject_fdr_05": true
+          "reject_fdr_05": true,
+          "feature": "f0",
+          "bin": 1,
+          "label": "exploratory"
         },
         {
           "raw_p_value": 2.1234501744674074e-110,
           "adjusted_p_value": 1.2437351021880527e-109,
-          "reject_fdr_05": true
+          "reject_fdr_05": true,
+          "feature": "f0",
+          "bin": 2,
+          "label": "exploratory"
         },
         {
           "raw_p_value": 3.1546615747252366e-06,
           "adjusted_p_value": 3.91942801708287e-06,
-          "reject_fdr_05": true
+          "reject_fdr_05": true,
+          "feature": "f0",
+          "bin": 3,
+          "label": "exploratory"
         },
         {
           "raw_p_value": 0.0011532993478044718,
           "adjusted_p_value": 0.0013510078074280957,
-          "reject_fdr_05": true
+          "reject_fdr_05": true,
+          "feature": "f0",
+          "bin": 4,
+          "label": "exploratory"
         },
         {
           "raw_p_value": 1.0087303580087837e-81,
           "adjusted_p_value": 4.135794467836013e-81,
-          "reject_fdr_05": true
+          "reject_fdr_05": true,
+          "feature": "f1",
+          "bin": 2,
+          "label": "exploratory"
         },
         {
           "raw_p_value": 1.9566017111986006e-85,
           "adjusted_p_value": 8.913407795460292e-85,
-          "reject_fdr_05": true
+          "reject_fdr_05": true,
+          "feature": "f1",
+          "bin": 3,
+          "label": "exploratory"
         },
         {
           "raw_p_value": 1.6975779268128998e-05,
           "adjusted_p_value": 2.047079264686144e-05,
-          "reject_fdr_05": true
+          "reject_fdr_05": true,
+          "feature": "f1",
+          "bin": 4,
+          "label": "exploratory"
         },
         {
           "raw_p_value": 0.03161005103664686,
           "adjusted_p_value": 0.034105581381645295,
-          "reject_fdr_05": true
+          "reject_fdr_05": true,
+          "feature": "f2",
+          "bin": 2,
+          "label": "exploratory"
         },
         {
           "raw_p_value": 8.848896023156094e-189,
           "adjusted_p_value": 1.209349123164666e-187,
-          "reject_fdr_05": true
+          "reject_fdr_05": true,
+          "feature": "f2",
+          "bin": 3,
+          "label": "exploratory"
         },
         {
           "raw_p_value": 2.6200518284657857e-14,
           "adjusted_p_value": 3.836504463110614e-14,
-          "reject_fdr_05": true
+          "reject_fdr_05": true,
+          "feature": "f2",
+          "bin": 4,
+          "label": "exploratory"
         },
         {
           "raw_p_value": 2.589110277076195e-25,
           "adjusted_p_value": 4.825160061823817e-25,
-          "reject_fdr_05": true
+          "reject_fdr_05": true,
+          "feature": "f3",
+          "bin": 1,
+          "label": "exploratory"
         },
         {
           "raw_p_value": 1.0116152893426978e-14,
           "adjusted_p_value": 1.6590490745220245e-14,
-          "reject_fdr_05": true
+          "reject_fdr_05": true,
+          "feature": "f3",
+          "bin": 3,
+          "label": "exploratory"
         },
         {
           "raw_p_value": 8.208456442552495e-10,
           "adjusted_p_value": 1.085634561756943e-09,
-          "reject_fdr_05": true
+          "reject_fdr_05": true,
+          "feature": "f3",
+          "bin": 4,
+          "label": "exploratory"
         },
         {
           "raw_p_value": 1.2474806347842592e-14,
           "adjusted_p_value": 1.894322445413134e-14,
-          "reject_fdr_05": true
+          "reject_fdr_05": true,
+          "feature": "f4",
+          "bin": 2,
+          "label": "exploratory"
         },
         {
           "raw_p_value": 1.0483641094919043e-53,
           "adjusted_p_value": 3.070209177797719e-53,
-          "reject_fdr_05": true
+          "reject_fdr_05": true,
+          "feature": "f4",
+          "bin": 3,
+          "label": "exploratory"
         },
         {
           "raw_p_value": 0.32339165382694435,
           "adjusted_p_value": 0.331476445172618,
-          "reject_fdr_05": false
+          "reject_fdr_05": false,
+          "feature": "f4",
+          "bin": 4,
+          "label": "exploratory"
         },
         {
           "raw_p_value": 3.9529189987082064e-109,
           "adjusted_p_value": 2.0258709868379557e-108,
-          "reject_fdr_05": true
+          "reject_fdr_05": true,
+          "feature": "f5",
+          "bin": 1,
+          "label": "exploratory"
         },
         {
           "raw_p_value": 1.6352106444151855e-40,
           "adjusted_p_value": 3.943743318883683e-40,
-          "reject_fdr_05": true
+          "reject_fdr_05": true,
+          "feature": "f5",
+          "bin": 2,
+          "label": "exploratory"
         },
         {
           "raw_p_value": 3.3376999636078948e-49,
           "adjusted_p_value": 9.123046567194912e-49,
-          "reject_fdr_05": true
+          "reject_fdr_05": true,
+          "feature": "f5",
+          "bin": 3,
+          "label": "exploratory"
         },
         {
           "raw_p_value": 2.1213963589038473e-37,
           "adjusted_p_value": 4.8320694841698746e-37,
-          "reject_fdr_05": true
+          "reject_fdr_05": true,
+          "feature": "f5",
+          "bin": 4,
+          "label": "exploratory"
         },
         {
           "raw_p_value": 6.02953089912189e-128,
           "adjusted_p_value": 4.120179447733292e-127,
-          "reject_fdr_05": true
+          "reject_fdr_05": true,
+          "feature": "f6",
+          "bin": 1,
+          "label": "exploratory"
         },
         {
           "raw_p_value": 6.7312791562508196e-15,
           "adjusted_p_value": 1.1499268558595151e-14,
-          "reject_fdr_05": true
+          "reject_fdr_05": true,
+          "feature": "f6",
+          "bin": 2,
+          "label": "exploratory"
         },
         {
           "raw_p_value": 6.006481033975136e-30,
           "adjusted_p_value": 1.1726939161570503e-29,
-          "reject_fdr_05": true
+          "reject_fdr_05": true,
+          "feature": "f6",
+          "bin": 3,
+          "label": "exploratory"
         },
         {
           "raw_p_value": 0.47594345278567474,
           "adjusted_p_value": 0.47594345278567474,
-          "reject_fdr_05": false
+          "reject_fdr_05": false,
+          "feature": "f6",
+          "bin": 4,
+          "label": "exploratory"
         },
         {
           "raw_p_value": 9.271266920005563e-35,
           "adjusted_p_value": 2.000641809053832e-34,
-          "reject_fdr_05": true
+          "reject_fdr_05": true,
+          "feature": "f7",
+          "bin": 2,
+          "label": "exploratory"
         },
         {
           "raw_p_value": 5.411035562267888e-60,
           "adjusted_p_value": 1.848770483774862e-59,
-          "reject_fdr_05": true
+          "reject_fdr_05": true,
+          "feature": "f7",
+          "bin": 3,
+          "label": "exploratory"
         },
         {
           "raw_p_value": 5.567915601756863e-21,
           "adjusted_p_value": 9.92541476834919e-21,
-          "reject_fdr_05": true
+          "reject_fdr_05": true,
+          "feature": "f7",
+          "bin": 4,
+          "label": "exploratory"
         },
         {
           "raw_p_value": 1.1490483814816866e-152,
           "adjusted_p_value": 1.1777745910187287e-151,
-          "reject_fdr_05": true
+          "reject_fdr_05": true,
+          "feature": "f8",
+          "bin": 1,
+          "label": "exploratory"
         },
         {
           "raw_p_value": 6.103357160158373e-07,
           "adjusted_p_value": 7.819926361452914e-07,
-          "reject_fdr_05": true
+          "reject_fdr_05": true,
+          "feature": "f8",
+          "bin": 2,
+          "label": "exploratory"
         },
         {
           "raw_p_value": 0.009616384429249497,
           "adjusted_p_value": 0.010655993556735929,
-          "reject_fdr_05": true
+          "reject_fdr_05": true,
+          "feature": "f8",
+          "bin": 4,
+          "label": "exploratory"
         },
         {
           "raw_p_value": 0.0013308714139906742,
           "adjusted_p_value": 0.0015157146659338233,
-          "reject_fdr_05": true
+          "reject_fdr_05": true,
+          "feature": "f9",
+          "bin": 2,
+          "label": "exploratory"
         },
         {
           "raw_p_value": 2.033490633762253e-12,
           "adjusted_p_value": 2.7791038661417462e-12,
-          "reject_fdr_05": true
+          "reject_fdr_05": true,
+          "feature": "f9",
+          "bin": 3,
+          "label": "exploratory"
         },
         {
           "raw_p_value": 3.4522779668710485e-147,
           "adjusted_p_value": 2.8308679328342598e-146,
-          "reject_fdr_05": true
+          "reject_fdr_05": true,
+          "feature": "f9",
+          "bin": 4,
+          "label": "exploratory"
         },
         {
           "raw_p_value": 1.2474806347842592e-14,
           "adjusted_p_value": 1.894322445413134e-14,
-          "reject_fdr_05": true
+          "reject_fdr_05": true,
+          "feature": "f10",
+          "bin": 2,
+          "label": "exploratory"
         },
         {
           "raw_p_value": 1.0483641094919043e-53,
           "adjusted_p_value": 3.070209177797719e-53,
-          "reject_fdr_05": true
+          "reject_fdr_05": true,
+          "feature": "f10",
+          "bin": 3,
+          "label": "exploratory"
         },
         {
           "raw_p_value": 0.32339165382694435,
           "adjusted_p_value": 0.331476445172618,
-          "reject_fdr_05": false
+          "reject_fdr_05": false,
+          "feature": "f10",
+          "bin": 4,
+          "label": "exploratory"
         },
         {
           "raw_p_value": 0.0,
           "adjusted_p_value": 0.0,
-          "reject_fdr_05": true
+          "reject_fdr_05": true,
+          "feature": "f11",
+          "bin": 1,
+          "label": "exploratory"
         },
         {
           "raw_p_value": 5.986510072563138e-48,
           "adjusted_p_value": 1.5340432060943042e-47,
-          "reject_fdr_05": true
+          "reject_fdr_05": true,
+          "feature": "f11",
+          "bin": 2,
+          "label": "exploratory"
         },
         {
           "raw_p_value": 5.2986799166647226e-71,
           "adjusted_p_value": 1.9749625143932147e-70,
-          "reject_fdr_05": true
+          "reject_fdr_05": true,
+          "feature": "f11",
+          "bin": 3,
+          "label": "exploratory"
         },
         {
           "raw_p_value": 1.7900133007868535e-30,
           "adjusted_p_value": 3.66952726661305e-30,
-          "reject_fdr_05": true
+          "reject_fdr_05": true,
+          "feature": "f11",
+          "bin": 4,
+          "label": "exploratory"
         }
       ]
     },
