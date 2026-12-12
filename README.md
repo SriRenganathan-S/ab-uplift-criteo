@@ -1,6 +1,8 @@
 # Ad incrementality on Criteo: A/B test analysis and uplift modeling
 
-<!-- Motivation: written by me -->
+## Motivation
+
+I wanted to work on a question every marketing and growth team faces: does a campaign actually cause more conversions, and if it does, who should receive it? I used Criteo's public randomized experiment because it is large enough to test both the A/B analysis and the targeting models properly.
 
 This analysis asks whether treatment raises conversion in the randomized Criteo experiment. Conversion increased from 0.194% to 0.309%, a +0.115 pp lift and +59.4% relative change.
 
