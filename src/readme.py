@@ -17,8 +17,28 @@ def _pct(value):
     return f"{100 * value:.1f}%"
 
 
+def _pct3(value):
+    return f"{100 * value:.3f}%"
+
+
+def _pct2(value):
+    return f"{100 * value:.2f}%"
+
+
 def _pp(value):
     return f"{100 * value:+.1f} pp"
+
+
+def _pp3(value):
+    return f"{100 * value:+.3f} pp"
+
+
+def _pp2(value):
+    return f"{100 * value:+.2f} pp"
+
+
+def _smd(value):
+    return f"{value:.3f}"
 
 
 def _signed_pct(value):
@@ -51,15 +71,15 @@ def _experiment_table(experiment):
         "| Metric | Control | Treatment | Lift | Relative lift | p-value | 95% CI |",
         "|---|---:|---:|---:|---:|---:|---:|",
         "| Conversion | "
-        f"{_pct(conversion['control_rate'])} | {_pct(conversion['treatment_rate'])} | "
-        f"{_pp(conversion['absolute_lift'])} | {_signed_pct(conversion['relative_lift'])} | "
+        f"{_pct3(conversion['control_rate'])} | {_pct3(conversion['treatment_rate'])} | "
+        f"{_pp3(conversion['absolute_lift'])} | {_signed_pct(conversion['relative_lift'])} | "
         f"{_pvalue(conversion['p_value'])} | "
-        f"{_pp(conversion['ci_95']['lower'])} to {_pp(conversion['ci_95']['upper'])} |",
+        f"{_pp3(conversion['ci_95']['lower'])} to {_pp3(conversion['ci_95']['upper'])} |",
         "| Visit | "
-        f"{_pct(visit['control_rate'])} | {_pct(visit['treatment_rate'])} | "
-        f"{_pp(visit['absolute_lift'])} | {_signed_pct(visit['relative_lift'])} | "
+        f"{_pct2(visit['control_rate'])} | {_pct2(visit['treatment_rate'])} | "
+        f"{_pp2(visit['absolute_lift'])} | {_signed_pct(visit['relative_lift'])} | "
         f"{_pvalue(visit['p_value'])} | "
-        f"{_pp(visit['ci_95']['lower'])} to {_pp(visit['ci_95']['upper'])} |",
+        f"{_pp2(visit['ci_95']['lower'])} to {_pp2(visit['ci_95']['upper'])} |",
         "",
         "Conversion is the primary outcome. Visit is secondary.",
     ]
@@ -124,16 +144,16 @@ def main():
     values = {
         "SUMMARY": (
             f"This analysis asks whether treatment raises conversion in the randomized "
-            f"Criteo experiment. Conversion increased from {_pct(conversion['control_rate'])} "
-            f"to {_pct(conversion['treatment_rate'])}, a {_pp(conversion['absolute_lift'])} "
+            f"Criteo experiment. Conversion increased from {_pct3(conversion['control_rate'])} "
+            f"to {_pct3(conversion['treatment_rate'])}, a {_pp3(conversion['absolute_lift'])} "
             f"lift and {_signed_pct(conversion['relative_lift'])} relative change."
         ),
         "KEY_FINDINGS": "\n".join(
             [
-                f"- Randomization checks passed: SRM {_pvalue(experiment['srm']['p_value'])}; max |SMD| {_pct(experiment['randomization']['max_abs_smd'])}.",
-                f"- Conversion rose {_pp(conversion['absolute_lift'])}, from {_pct(conversion['control_rate'])} to {_pct(conversion['treatment_rate'])}; 95% CI {_pp(conversion['ci_95']['lower'])} to {_pp(conversion['ci_95']['upper'])}.",
+                f"- Randomization checks passed: SRM {_pvalue(experiment['srm']['p_value'])}; max |SMD| {_smd(experiment['randomization']['max_abs_smd'])}.",
+                f"- Conversion rose {_pp3(conversion['absolute_lift'])}, from {_pct3(conversion['control_rate'])} to {_pct3(conversion['treatment_rate'])}; 95% CI {_pp3(conversion['ci_95']['lower'])} to {_pp3(conversion['ci_95']['upper'])}.",
                 f"- Blanket rollout breaks even only at ${assumptions['break_even_value_per_conversion']:.2f} per conversion, so it was not shipped under the stated assumptions.",
-                f"- The {best} beat the S-, T-, and X-learners on conversion AUUC by paired bootstrap. Its top 30% captured {_pct(top_share)} of incremental conversions, with CI {_pct(top_share_ci[0])} to {_pct(top_share_ci[1])}, and reduced break-even to ${top_break_even:.2f}.",
+                f"- In conversion AUUC, the {best.lower()} beat the S-, T-, and X-learners by paired bootstrap. Its top 30% captured {_pct(top_share)} of incremental conversions, with CI {_pct(top_share_ci[0])} to {_pct(top_share_ci[1])}, and reduced break-even to ${top_break_even:.2f}.",
                 (
                     "- For visit, the learners and response model are statistically tied."
                     if visit_learners_tied

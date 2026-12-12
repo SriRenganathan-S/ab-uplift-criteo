@@ -2,14 +2,14 @@
 
 <!-- Motivation: written by me -->
 
-This analysis asks whether treatment raises conversion in the randomized Criteo experiment. Conversion increased from 0.2% to 0.3%, a +0.1 pp lift and +59.4% relative change.
+This analysis asks whether treatment raises conversion in the randomized Criteo experiment. Conversion increased from 0.194% to 0.309%, a +0.115 pp lift and +59.4% relative change.
 
 ## Key findings
 
-- Randomization checks passed: SRM p = 0.999; max |SMD| 4.9%.
-- Conversion rose +0.1 pp, from 0.2% to 0.3%; 95% CI +0.1 pp to +0.1 pp.
+- Randomization checks passed: SRM p = 0.999; max |SMD| 0.049.
+- Conversion rose +0.115 pp, from 0.194% to 0.309%; 95% CI +0.108 pp to +0.122 pp.
 - Blanket rollout breaks even only at $8.68 per conversion, so it was not shipped under the stated assumptions.
-- The Response model beat the S-, T-, and X-learners on conversion AUUC by paired bootstrap. Its top 30% captured 91.9% of incremental conversions, with CI 85.2% to 96.6%, and reduced break-even to $2.62.
+- In conversion AUUC, the response model beat the S-, T-, and X-learners by paired bootstrap. Its top 30% captured 91.9% of incremental conversions, with CI 85.2% to 96.6%, and reduced break-even to $2.62.
 - For visit, the learners and response model are statistically tied.
 
 ## Data
@@ -26,8 +26,8 @@ Part 2 uses a fixed-seed 2M-row sample split into train, validation, and test. S
 
 | Metric | Control | Treatment | Lift | Relative lift | p-value | 95% CI |
 |---|---:|---:|---:|---:|---:|---:|
-| Conversion | 0.2% | 0.3% | +0.1 pp | +59.4% | p < 1e-100 | +0.1 pp to +0.1 pp |
-| Visit | 3.8% | 4.9% | +1.0 pp | +27.1% | p < 1e-100 | +1.0 pp to +1.1 pp |
+| Conversion | 0.194% | 0.309% | +0.115 pp | +59.4% | p < 1e-100 | +0.108 pp to +0.122 pp |
+| Visit | 3.82% | 4.85% | +1.03 pp | +27.1% | p < 1e-100 | +1.01 pp to +1.06 pp |
 
 Conversion is the primary outcome. Visit is secondary.
 
