@@ -1,7 +1,27 @@
 {
-  "dataset_name": "Hillstrom MineThatData E-Mail Analytics And Data Mining Challenge, public CSV; Mens E-Mail versus No E-Mail arms.",
-  "version": "cached download",
-  "row_count": 42613,
-  "file_sha256": "34599bc8dea8df0c936db343546961546808bbd35b5afa9c88729fbde25a7a7a",
-  "path": "data\\raw\\uplift.csv"
+  "dataset_name": "Criteo Uplift v2.1",
+  "version": "v2.1",
+  "file_name": "criteo-uplift-v2.1.csv",
+  "file_size_bytes": 3248115221,
+  "file_sha256": "e4d7c710ca1f38e523309d0f8a0745d1b53e7392d51f20d1088b6cfeaef222ef",
+  "row_count": 13979592,
+  "columns": [
+    "f0",
+    "f1",
+    "f2",
+    "f3",
+    "f4",
+    "f5",
+    "f6",
+    "f7",
+    "f8",
+    "f9",
+    "f10",
+    "f11",
+    "treatment",
+    "conversion",
+    "visit",
+    "exposure"
+  ],
+  "treatment_share": 0.8500001287591226
 }
