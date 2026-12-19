@@ -3,6 +3,7 @@ from src.uplift import curve, evaluate
 
 
 def reference_curve(y, t, score):
+    """Compute the reference uplift curve and AUUC from outcome, treatment, and score arrays."""
     order = np.argsort(-score, kind="mergesort")
     y = y[order]
     t = t[order]
@@ -17,10 +18,12 @@ def reference_curve(y, t, score):
             yc += yy
         out.append((yt / max(nt, 1) - yc / max(nc, 1)) * (nt + nc))
     x = np.arange(1, len(y) + 1) / len(y)
-    return x, np.asarray(out), np.trapz(out, x) / len(y)
+    trapz = np.trapezoid if hasattr(np, "trapezoid") else np.trapz
+    return x, np.asarray(out), trapz(out, x) / len(y)
 
 
 def test_vectorized_curve_matches_reference_loop():
+    """Verify the vectorized uplift curve matches the loop-based reference implementation."""
     y = np.array([1, 0, 1, 0, 0, 1])
     t = np.array([1, 0, 0, 1, 1, 0])
     score = np.array([0.2, 0.9, 0.7, 0.8, 0.1, 0.5])
@@ -32,6 +35,7 @@ def test_vectorized_curve_matches_reference_loop():
 
 
 def test_uplift_at_k_and_share_are_slice_rates():
+    """Verify top-k uplift and incremental share use rates from the selected slice."""
     y = np.array([1, 0, 0, 0, 1, 0, 0, 0])
     t = np.array([1, 0, 1, 0, 1, 0, 1, 0])
     score = np.array([0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3, 0.2])

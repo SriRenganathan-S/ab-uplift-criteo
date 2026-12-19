@@ -1,6 +1,8 @@
-import json, yaml
+import json
 from pathlib import Path
+
 import numpy as np
+import yaml
 from sklearn.model_selection import train_test_split
 from lightgbm import LGBMClassifier, LGBMRegressor, early_stopping
 
@@ -8,6 +10,7 @@ TOP_K = (10, 20, 30, 50)
 
 
 def _fit(X, y, seed, eval_X=None, eval_y=None, regression=False):
+    """Fit LightGBM on X and y, optionally using eval_X and eval_y for early stopping."""
     cls = LGBMRegressor if regression else LGBMClassifier
     model = cls(
         n_estimators=500,
@@ -29,6 +32,7 @@ def _fit(X, y, seed, eval_X=None, eval_y=None, regression=False):
 
 
 def learners(Xtr, ttr, ytr, Xval, tval, yval, Xte, seed=42):
+    """Fit S-, T-, and X-learners and return predictions for test features Xte."""
     s = _fit(np.column_stack([Xtr, ttr]), ytr, seed, np.column_stack([Xval, tval]), yval)
     s0 = _fit(Xtr[ttr == 0], ytr[ttr == 0], seed, Xval[tval == 0], yval[tval == 0])
     s1 = _fit(Xtr[ttr == 1], ytr[ttr == 1], seed, Xval[tval == 1], yval[tval == 1])
@@ -48,6 +52,7 @@ def learners(Xtr, ttr, ytr, Xval, tval, yval, Xte, seed=42):
 
 
 def curve(y, t, score):
+    """Return ranked fractions, cumulative uplift, and AUUC for outcome, treatment, and scores."""
     order = np.argsort(-score, kind="mergesort")
     ys, ts = np.asarray(y)[order], np.asarray(t)[order]
     ct = np.cumsum(ts)
@@ -62,6 +67,7 @@ def curve(y, t, score):
 
 
 def _slice_metrics(y, t, score, ix):
+    """Summarize treated and control counts, rates, and uplift for selected indices ix."""
     yy, tt = np.asarray(y)[ix], np.asarray(t)[ix]
     nt, nc = int(tt.sum()), int((1 - tt).sum())
     tr = float(yy[tt == 1].mean()) if nt else None
@@ -77,6 +83,7 @@ def _slice_metrics(y, t, score, ix):
 
 
 def evaluate(y, t, score, boot=200, seed=42, cost_per_treated_user=None):
+    """Evaluate scores with AUUC, intervals, top-k uplift, shares, and break-even values."""
     x, cumulative, auuc = curve(y, t, score)
     rng = np.random.default_rng(seed)
     bootstrap_indices = [rng.integers(0, len(y), len(y)) for _ in range(boot)]
@@ -154,6 +161,7 @@ def evaluate(y, t, score, boot=200, seed=42, cost_per_treated_user=None):
 
 
 def paired_bootstrap(y, t, predictions, boot=200, seed=42):
+    """Bootstrap each prediction model's AUUC differences versus response and random baselines."""
     names = list(predictions)
     rng = np.random.default_rng(seed)
     diffs = {m: {"vs_plain_response": [], "vs_random": []} for m in names}
@@ -181,6 +189,7 @@ def paired_bootstrap(y, t, predictions, boot=200, seed=42):
 
 
 def paired_difference(y, t, score_a, score_b, boot=200, seed=42):
+    """Bootstrap the AUUC difference between two score arrays and return its interval summary."""
     rng = np.random.default_rng(seed)
     values = []
     for _ in range(boot):
@@ -199,6 +208,7 @@ def paired_difference(y, t, score_a, score_b, boot=200, seed=42):
 
 
 def _split(X, t, y, seed):
+    """Split feature, treatment, and outcome arrays into stratified train, validation, and test."""
     Xwork, Xte, twork, tte, ywork, yte = train_test_split(
         X, t, y, test_size=0.2, random_state=seed, stratify=t * 2 + y
     )
@@ -209,6 +219,7 @@ def _split(X, t, y, seed):
 
 
 def run(seed=42):
+    """Run the configured uplift analysis with seed and return model metrics and comparisons."""
     from .data import load, fetch
 
     df = load(fetch())
@@ -229,9 +240,10 @@ def run(seed=42):
         )
         for m, p in preds.items()
     }
-    results["random"][
-        "analytic_expected_share_note"
-    ] = "Expected incremental share captured by random targeting is k% for top k%; the reported value is the seeded test-set realization."
+    results["random"]["analytic_expected_share_note"] = (
+        "Expected incremental share captured by random targeting is k% for top k%; "
+        "the reported value is the seeded test-set realization."
+    )
     Xtr2, Xval2, Xte2, ttr2, tval2, tte2, ytr2, yval2, yte2 = _split(X, t, y, 123)
     p2 = learners(Xtr2, ttr2, ytr2, Xval2, tval2, yval2, Xte2, 123)
     for m, p in p2.items():
@@ -275,7 +287,11 @@ def run(seed=42):
         "visit_paired_bootstrap_comparisons": visit_comparisons,
         "best_model": best + (" (statistically tied)" if tied else ""),
         "best_model_statistically_tied": tied,
-        "auuc_definition": "AUUC is the trapezoidal area under cumulative incremental conversions per test-user fraction; it is not oracle-normalized. Random is seeded and evaluated identically; its expected top-k share is k%.",
+        "auuc_definition": (
+            "AUUC is the trapezoidal area under cumulative incremental conversions per "
+            "test-user fraction; it is not oracle-normalized. Random is seeded and evaluated "
+            "identically; its expected top-k share is k%."
+        ),
     }
 
 

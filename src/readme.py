@@ -14,38 +14,47 @@ MODEL_LABELS = {
 
 
 def _pct(value):
+    """Format decimal value as a percentage with one decimal place."""
     return f"{100 * value:.1f}%"
 
 
 def _pct3(value):
+    """Format decimal value as a percentage with three decimal places."""
     return f"{100 * value:.3f}%"
 
 
 def _pct2(value):
+    """Format decimal value as a percentage with two decimal places."""
     return f"{100 * value:.2f}%"
 
 
 def _pp(value):
+    """Format decimal value as signed percentage points with one decimal place."""
     return f"{100 * value:+.1f} pp"
 
 
 def _pp3(value):
+    """Format decimal value as signed percentage points with three decimal places."""
     return f"{100 * value:+.3f} pp"
 
 
 def _pp2(value):
+    """Format decimal value as signed percentage points with two decimal places."""
     return f"{100 * value:+.2f} pp"
 
 
 def _smd(value):
+    """Format a standardized mean difference value with three decimal places."""
     return f"{value:.3f}"
 
 
 def _signed_pct(value):
+    """Format decimal value as a signed percentage with one decimal place."""
     return f"{100 * value:+.1f}%"
 
 
 def _pvalue(value):
+    """Format a p-value using threshold notation for very small values."""
     if value == 0 or value < 1e-100:
         return "p < 1e-100"
     if value < 0.001:
@@ -54,10 +63,12 @@ def _pvalue(value):
 
 
 def _ci(values, formatter):
+    """Format the two values in a confidence interval with formatter."""
     return f"[{formatter(values[0])}, {formatter(values[1])}]"
 
 
 def _replace(template, values):
+    """Replace double-braced keys in template with values and return the text."""
     text = template
     for key, value in values.items():
         text = text.replace("{{" + key + "}}", value)
@@ -65,6 +76,7 @@ def _replace(template, values):
 
 
 def _experiment_table(experiment):
+    """Build the Markdown experiment table from conversion and visit results."""
     conversion = experiment["conversion"]
     visit = experiment["visit"]
     rows = [
@@ -87,9 +99,13 @@ def _experiment_table(experiment):
 
 
 def _model_table(uplift):
+    """Build the Markdown model comparison table from uplift metrics."""
     comparisons = uplift["paired_bootstrap_comparisons"]
     rows = [
-        "| Model | AUUC, 95% CI | Difference vs response model | Top-30% share, 95% CI | Break-even value per conversion (top 30%) |",
+        (
+            "| Model | AUUC, 95% CI | Difference vs response model | Top-30% share, 95% CI | "
+            "Break-even value per conversion (top 30%) |"
+        ),
         "|---|---:|---:|---:|---:|",
     ]
     for name, values in uplift["models"].items():
@@ -117,7 +133,6 @@ def main():
     experiment = metrics["experiment"]
     uplift = metrics["uplift"]
     conversion = experiment["conversion"]
-    visit = experiment["visit"]
     best = MODEL_LABELS.get(uplift["best_model"], uplift["best_model"])
     visit_learners_tied = all(
         not uplift["visit_paired_bootstrap_comparisons"][name]["vs_plain_response"][
@@ -126,7 +141,6 @@ def main():
         for name in ("S_learner", "T_learner", "X_learner")
     )
     treatment_share = _pct(dataset["treatment_share"])
-    duplicate_count = f"{experiment['data_quality']['duplicates']:,}"
     assumptions = metrics["assumptions"]
     decision = metrics["ship_decision"]
     top_model = uplift["models"]["plain_response"]
@@ -138,7 +152,8 @@ def main():
     decision_sentence = (
         f"{decision}. Under the assumptions of ${assumptions['value_per_conversion']:.2f} "
         f"per conversion and ${assumptions['cost_per_treated_user']:.2f} per treated user, "
-        f"blanket rollout breaks even only at ${assumptions['break_even_value_per_conversion']:.2f} "
+        f"blanket rollout breaks even only at "
+        f"${assumptions['break_even_value_per_conversion']:.2f} "
         "per conversion."
     )
     values = {
@@ -150,10 +165,28 @@ def main():
         ),
         "KEY_FINDINGS": "\n".join(
             [
-                f"- Randomization checks passed: SRM {_pvalue(experiment['srm']['p_value'])}; max |SMD| {_smd(experiment['randomization']['max_abs_smd'])}.",
-                f"- Conversion rose {_pp3(conversion['absolute_lift'])}, from {_pct3(conversion['control_rate'])} to {_pct3(conversion['treatment_rate'])}; 95% CI {_pp3(conversion['ci_95']['lower'])} to {_pp3(conversion['ci_95']['upper'])}.",
-                f"- Blanket rollout breaks even only at ${assumptions['break_even_value_per_conversion']:.2f} per conversion, so it was not shipped under the stated assumptions.",
-                f"- In conversion AUUC, the {best.lower()} beat the S-, T-, and X-learners by paired bootstrap. Its top 30% captured {_pct(top_share)} of incremental conversions, with CI {_pct(top_share_ci[0])} to {_pct(top_share_ci[1])}, and reduced break-even to ${top_break_even:.2f}.",
+                (
+                    f"- Randomization checks passed: SRM {_pvalue(experiment['srm']['p_value'])}; "
+                    f"max |SMD| {_smd(experiment['randomization']['max_abs_smd'])}."
+                ),
+                (
+                    f"- Conversion rose {_pp3(conversion['absolute_lift'])}, from "
+                    f"{_pct3(conversion['control_rate'])} to "
+                    f"{_pct3(conversion['treatment_rate'])}; 95% CI "
+                    f"{_pp3(conversion['ci_95']['lower'])} to "
+                    f"{_pp3(conversion['ci_95']['upper'])}."
+                ),
+                (
+                    f"- Blanket rollout breaks even only at "
+                    f"${assumptions['break_even_value_per_conversion']:.2f} per conversion, "
+                    "so it was not shipped under the stated assumptions."
+                ),
+                (
+                    f"- In conversion AUUC, the {best.lower()} beat the S-, T-, and X-learners "
+                    f"by paired bootstrap. Its top 30% captured {_pct(top_share)} of "
+                    f"incremental conversions, with CI {_pct(top_share_ci[0])} to "
+                    f"{_pct(top_share_ci[1])}, and reduced break-even to ${top_break_even:.2f}."
+                ),
                 (
                     "- For visit, the learners and response model are statistically tied."
                     if visit_learners_tied
@@ -181,7 +214,8 @@ def main():
         "EXPERIMENT_TABLE": _experiment_table(experiment),
         "MODEL_TABLE": _model_table(uplift),
         "VISIT_RESULTS": (
-            f"For visit, the best test AUUC was {_auc(uplift['visit_target_models'], 'S_learner')}. "
+            f"For visit, the best test AUUC was "
+            f"{_auc(uplift['visit_target_models'], 'S_learner')}. "
             "The visit-target models use the same split and evaluation procedure."
         ),
         "DECISION": decision_sentence,
@@ -198,6 +232,7 @@ def main():
 
 
 def _auc(models, name):
+    """Format the AUUC for model name from the model metrics mapping."""
     return f"{models[name]['auuc']:.6f}"
 
 

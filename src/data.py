@@ -1,7 +1,8 @@
 """Local Criteo Uplift v2.1 loader. No network access is used."""
 
+import hashlib
+import json
 from pathlib import Path
-import hashlib, json
 import pandas as pd
 
 SEED = 42
@@ -15,6 +16,7 @@ DTYPES = {
 
 
 def file_sha256(path):
+    """Return the SHA-256 hex digest of the file at path."""
     h = hashlib.sha256()
     with open(path, "rb") as f:
         for block in iter(lambda: f.read(8 * 1024 * 1024), b""):
@@ -23,12 +25,14 @@ def file_sha256(path):
 
 
 def fetch():
+    """Return the default local Criteo dataset path, raising if it is missing."""
     if not DEFAULT_PATH.exists():
         raise FileNotFoundError(f"Required local Criteo file is missing: {DEFAULT_PATH}.")
     return DEFAULT_PATH
 
 
 def load(path=None):
+    """Load and validate the Criteo CSV at path, returning its typed DataFrame."""
     path = Path(path or fetch())
     if not path.exists():
         raise FileNotFoundError(f"Required local Criteo file is missing: {path}.")
@@ -43,6 +47,7 @@ def load(path=None):
 
 
 def metadata(df=None):
+    """Return dataset metadata for the local Criteo file and optional loaded DataFrame."""
     path = fetch()
     if df is None:
         df = load(path)
@@ -59,6 +64,7 @@ def metadata(df=None):
 
 
 def main():
+    """Write dataset metadata to results/dataset.json and print it, returning None."""
     df = load()
     meta = metadata(df)
     (PROJECT_ROOT / "results").mkdir(exist_ok=True)

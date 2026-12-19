@@ -3,6 +3,7 @@ from pathlib import Path
 
 
 def main():
+    """Print the principal saved dataset, experiment, and uplift results, returning None."""
     d = json.loads(Path("results/metrics.json").read_text())
     e = d["experiment"]
     u = d.get("uplift", {})

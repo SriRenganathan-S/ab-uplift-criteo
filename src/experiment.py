@@ -1,7 +1,10 @@
-import json, yaml
+import json
 from pathlib import Path
-import numpy as np, pandas as pd
-from scipy.stats import chi2_contingency, norm
+
+import numpy as np
+import pandas as pd
+import yaml
+
 from .data import load, fetch
 from .stats import (
     two_prop_ztest,
@@ -32,6 +35,7 @@ def check_segment_treatment_shares(segments, overall_share, tolerance=0.01):
 
 
 def analyze(df):
+    """Analyze treatment effects, balance, segments, testing, and power for DataFrame df."""
     t = df.treatment.astype(int).to_numpy()
     y = df.conversion.astype(int).to_numpy()
     nt = int(t.sum())
@@ -126,7 +130,9 @@ def analyze(df):
         },
         "srm": {
             **srm(nt, nc, 0.85),
-            "design_ratio_source": "Criteo AI Lab Criteo Uplift v2.1 documentation; treatment assignment ratio 0.85",
+            "design_ratio_source": (
+                "Criteo AI Lab Criteo Uplift v2.1 documentation; treatment assignment ratio 0.85"
+            ),
         },
         "randomization": {
             "smd": smd,
@@ -161,6 +167,7 @@ def analyze(df):
 
 
 def main():
+    """Run local-data experiment analysis and write results/metrics.json, returning None."""
     Path("results/figures").mkdir(parents=True, exist_ok=True)
     df = load(fetch())
     r = analyze(df)
@@ -182,9 +189,11 @@ def main():
     breakeven = None if c["absolute_lift"] == 0 else cost / c["absolute_lift"]
     ship = bool(c["p_value"] < cfg["alpha"] and incremental["ci_lower"] > cost)
     reason = (
-        "p-value is below alpha and the lower 95% CI incremental value per treated user exceeds cost_per_treated_user"
+        "p-value is below alpha and the lower 95% CI incremental value per treated user "
+        "exceeds cost_per_treated_user"
         if ship
-        else "the lower 95% CI incremental value per treated user does not exceed cost_per_treated_user or the test is not significant"
+        else "the lower 95% CI incremental value per treated user does not exceed "
+        "cost_per_treated_user or the test is not significant"
     )
     out = {
         "dataset": existing,

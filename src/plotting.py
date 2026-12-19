@@ -21,12 +21,14 @@ def _style():
 
 
 def _save(fig, name):
+    """Save matplotlib figure fig under results/figures with filename name, returning None."""
     fig.tight_layout()
     fig.savefig(Path("results/figures") / name, dpi=160, bbox_inches="tight")
     plt.close(fig)
 
 
 def _smd(metrics):
+    """Plot standardized mean differences from experiment metrics and save the figure."""
     values = metrics["experiment"]["randomization"]["smd"]
     names = list(values)
     fig, ax = plt.subplots(figsize=(9, 4.5))
@@ -41,6 +43,7 @@ def _smd(metrics):
 
 
 def _segments(metrics):
+    """Plot exploratory segment lifts from experiment metrics and save the figure."""
     segments = metrics["experiment"]["segments"]
     ordered = sorted(segments, key=lambda row: row["lift"])
     labels = [f"{row['feature']} {row['bin_label']}" for row in ordered]
@@ -62,6 +65,7 @@ def _segments(metrics):
 
 
 def _qini(metrics):
+    """Plot model Qini curves from uplift metrics and save the figure."""
     models = metrics["uplift"]["models"]
     fig, ax = plt.subplots(figsize=(8, 4.8))
     for name, values in models.items():
@@ -80,6 +84,7 @@ def _qini(metrics):
 
 
 def _deciles(metrics):
+    """Plot model uplift by score decile from uplift metrics and save the figure."""
     models = metrics["uplift"]["models"]
     fig, ax = plt.subplots(figsize=(8, 4.8))
     for name, values in models.items():

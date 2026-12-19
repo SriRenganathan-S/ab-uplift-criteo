@@ -4,6 +4,7 @@ from src.experiment import check_segment_treatment_shares
 
 
 def test_segment_treatment_share_sanity_check():
+    """Verify segment treatment shares within tolerance pass and an outlier raises ValueError."""
     segments = [
         {"feature": "f0", "bin_label": "[0, 1]", "treatment_share": 0.505},
     ]
